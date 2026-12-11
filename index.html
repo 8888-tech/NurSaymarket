@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NurSay</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-green: #22c55e;
+      --bg-green-soft: #dcfce7;
+      --dark-green: #064e3b;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --muted: #475569;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(180deg, #4ade80 0%, #22c55e 210px, #dcfce7 100%);
+      min-height: 100vh;
+      color: var(--text-main);
+      padding-bottom: 96px;
+    }
+
+    .topbar {
+      padding: 14px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-logo {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .brand-nur {
+      color: var(--dark-green);
+    }
+
+    .brand-say {
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .top-btn {
+      background: #ffffff;
+      color: var(--dark-green);
+      border: none;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(6, 78, 59, 0.14);
+      cursor: pointer;
+    }
+
+    .search-wrap {
+      padding: 8px 16px 10px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 14px;
+      border: none;
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--text-main);
+      font-size: 14px;
+      box-shadow: 0 4px 14px rgba(6, 78, 59, 0.12);
+      outline: none;
+    }
+
+    .categories {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 16px 14px;
+      scrollbar-width: none;
+    }
+
+    .categories::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      min-width: 145px;
+      padding: 11px 16px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+      border: 2px solid transparent;
+    }
+
+    .cat-pill.active {
+      background: var(--dark-green) !important;
+      color: #ffffff !important;
+      border-color: #ffffff;
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 6px 16px rgba(6, 78, 59, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 4px 16px 16px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 20px rgba(6, 78, 59, 0.13);
+      border: 1px solid rgba(22, 163, 74, 0.14);
+    }
+
+    .card-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #f8fafc;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    .card-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .cat-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--dark-green);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .discount-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(239, 68, 68, 0.35);
+    }
+
+    .img-count {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(6, 78, 59, 0.88);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--dark-green);
+      line-height: 1.28;
+      cursor: pointer;
+    }
+
+    .card-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .old-price {
+      font-size: 11.5px;
+      color: #94a3b8;
+      text-decoration: line-through;
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .card-price {
+      font-size: 15px;
+      font-weight: 900;
+      color: #15803d;
+      margin-top: 2px;
+    }
+
+    .admin-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .admin-btn {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .admin-edit-btn {
+      background: #fef08a;
+      color: #713f12;
+    }
+
+    .admin-del-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .btn-add {
+      width: 100%;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 12px;
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ecfdf5;
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 9px;
+      background: var(--dark-green);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 78, 59, 0.55);
+      backdrop-filter: blur(4px);
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 24px 24px 0 0;
+      padding: 18px 16px 28px;
+    }
+
+    .strip-gallery {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 12px 24px;
+      margin: 0 -16px 14px;
+      background: #f8fafc;
+      scrollbar-width: none;
+    }
+
+    .strip-gallery::-webkit-scrollbar {
+      display: none;
+    }
+
+    .strip-item {
+      flex: 0 0 80%;
+      height: 230px;
+      border-radius: 18px;
+      object-fit: contain;
+      background: #ffffff;
+      scroll-snap-align: center;
+      opacity: 0.65;
+      transform: scale(0.9);
+      transition: transform 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+      padding: 6px;
+    }
+
+    .strip-item.focused {
+      opacity: 1;
+      transform: scale(1.02);
+      box-shadow: 0 10px 24px rgba(6, 78, 59, 0.2);
+      border: 2px solid #16a34a;
+    }
+
+    .detail-box {
+      background: #f0fdf4;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .detail-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #15803d;
+      margin-bottom: 4px;
+    }
+
+    .detail-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    .field-group {
+      margin-top: 10px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dark-green);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      background: #f8fafc;
+    }
+
+    #mapBox {
+      width: 100%;
+      height: 190px;
+      border-radius: 14px;
+      margin-top: 6px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .loc-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #16a34a;
+      background: #ecfdf5;
+      color: var(--dark-green);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .loc-status {
+      font-size: 12px;
+      color: #15803d;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .history-card {
+      background: #f0fdf4;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+      border-left: 4px solid #16a34a;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 44px 16px;
+      color: var(--dark-green);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand-logo"><span class="brand-nur">Nur</span><span class="brand-say">Say</span></div>
+    <div class="top-actions">
+      <button class="top-btn" onclick="openHistory()">Tarix</button>
+      <button class="top-btn" onclick="openCart()">Savatcha (<span id="topCartCount">0</span>)</button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="searchInput" class="search-input" placeholder="Tovar nomini qidiring..." oninput="renderProducts()" />
+  </div>
+
+  <div class="categories" id="categoryBar"></div>
+  <div class="grid" id="productGrid"></div>
+
+  <div class="modal" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
+    <div class="sheet" id="detailSheet"></div>
+  </div>
+
+  <div class="modal" id="cartModal" onclick="if(event.target===this) closeModal('cartModal')">
+    <div class="sheet">
+      <h3 style="color: var(--dark-green); margin-bottom: 10px;">Savatcha va buyurtma</h3>
+      <div id="cartList"></div>
+      <div id="cartTotal" style="margin-top: 12px; font-weight: 800; font-size: 16px; color: var(--dark-green);"></div>
+
+      <div class="field-group">
+        <label class="field-label" for="phoneInput">Telegram telefon raqami</label>
+        <input type="tel" id="phoneInput" class="input-field" placeholder="+998 90 123 45 67" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Lokatsiya (xarita ustidan bosing yoki GPS tugmasini bosing)</label>
+        <div id="mapBox"></div>
+        <button type="button" class="loc-btn" onclick="detectLocation()">Joylashuvni aniqlash (GPS)</button>
+        <div class="loc-status" id="locStatus"></div>
+        <input type="text" id="addressInput" class="input-field" style="margin-top: 6px;" placeholder="Qo'shimcha manzil / mo'ljal..." />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="extraNoteInput">Qo'shimcha ma'lumot</label>
+        <textarea id="extraNoteInput" class="input-field" rows="2" placeholder="Yetkazish vaqti yoki qo'shimcha izoh..."></textarea>
+      </div>
+
+      <button class="btn-add" style="margin-top: 14px; padding: 12px; font-size: 15px;" onclick="submitOrder()">Buyurtmani yuborish</button>
+    </div>
+  </div>
+
+  <div class="modal" id="historyModal" onclick="if(event.target===this) closeModal('historyModal')">
+    <div class="sheet">
+      <h3 style="color: var(--dark-green); margin-bottom: 8px;">Buyurtmalar tarixi</h3>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="adminEditModal" onclick="if(event.target===this) closeModal('adminEditModal')">
+    <div class="sheet">
+      <h3 style="color: var(--dark-green); margin-bottom: 10px;">Mahsulotni tahrirlash (Admin)</h3>
+      <input type="hidden" id="editProdId" />
+      <div class="field-group">
+        <label class="field-label">Nomi</label>
+        <input type="text" id="editTitle" class="input-field" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Kategoriya</label>
+        <input type="text" id="editCategory" class="input-field" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Narxi (so'm)</label>
+        <input type="number" id="editPrice" class="input-field" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Skidka (%)</label>
+        <input type="number" id="editDiscount" class="input-field" min="0" max="99" />
+      </div>
+      <button class="btn-add" style="margin-top: 14px; padding: 12px;" onclick="saveAdminEdit()">Saqlash</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+
+    const ADMIN_ID = 917491857;
+    const isAdmin = Number(tg.initDataUnsafe?.user?.id || 0) === ADMIN_ID;
+
+    const PALETTE = [
+      { bg: '#fef08a', fg: '#713f12' },
+      { bg: '#bae6fd', fg: '#0c4a6e' },
+      { bg: '#fbcfe8', fg: '#831843' },
+      { bg: '#fed7aa', fg: '#7c2d12' },
+      { bg: '#ddd6fe', fg: '#4c1d95' },
+      { bg: '#99f6e4', fg: '#134e4a' },
+      { bg: '#fecaca', fg: '#7f1d1d' },
+      { bg: '#e9d5ff', fg: '#581c87' },
+    ];
+
+    let products = [];
+    let cart = {};
+    let activeCategory = "Barchasi";
+    let categoryColors = {};
+    let currentLocation = null;
+    let map = null;
+    let marker = null;
+
+    const formatSom = (n) => Number(n || 0).toLocaleString('fr-FR').replace(/,/g, ' ') + " so'm";
+
+    function assignColors(cats) {
+      categoryColors = {};
+      cats.forEach((cat, idx) => {
+        categoryColors[cat] = PALETTE[idx % PALETTE.length];
+      });
+    }
+
+    async function loadUserPhone() {
+      const uid = tg.initDataUnsafe?.user?.id;
+      if (!uid) return;
+      try {
+        const res = await fetch(`/api/user-phone?user_id=${uid}`);
+        const data = await res.json();
+        if (data.phone && !document.getElementById('phoneInput').value) {
+          document.getElementById('phoneInput').value = data.phone;
+        }
+      } catch (_) {}
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch('/api/products');
+        const data = await res.json();
+        const nextProducts = data.products || [];
+        const validIds = new Set(nextProducts.map(p => String(p.id)));
+        Object.keys(cart).forEach(k => {
+          if (!validIds.has(String(k))) delete cart[k];
+        });
+        products = nextProducts;
+        const hasDiscount = products.some(p => Number(p.discount_pct || 0) > 0);
+        const baseCats = ["Barchasi", ...(hasDiscount ? ["Skidkalar 🔥"] : [])];
+        const uniqueCats = [...baseCats, ...new Set(products.map(p => (p.category || 'Umumiy').trim()).filter(Boolean))];
+        assignColors(uniqueCats);
+        if (!uniqueCats.includes(activeCategory)) activeCategory = "Barchasi";
+        renderCategories(uniqueCats);
+        renderProducts();
+        syncMainButton();
+      } catch (err) {
+        document.getElementById('productGrid').innerHTML = `<div class="empty">Ma'lumot yuklanmadi.</div>`;
+      }
+    }
+
+    function openAdminEdit(id) {
+      if (!isAdmin) return;
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('editProdId').value = p.id;
+      document.getElementById('editTitle').value = p.title || '';
+      document.getElementById('editCategory').value = p.category || 'Umumiy';
+      document.getElementById('editPrice').value = p.price || 0;
+      document.getElementById('editDiscount').value = p.discount_pct || 0;
+      document.getElementById('adminEditModal').classList.add('open');
+    }
+
+    async function saveAdminEdit() {
+      if (!isAdmin) return;
+      const id = Number(document.getElementById('editProdId').value);
+      const title = document.getElementById('editTitle').value.trim();
+      const category = document.getElementById('editCategory').value.trim() || 'Umumiy';
+      const price = Number(document.getElementById('editPrice').value || 0);
+      const discount_pct = Number(document.getElementById('editDiscount').value || 0);
+      if (!id || !title || price <= 0) return;
+
+      const uid = tg.initDataUnsafe?.user?.id || 0;
+      const res = await fetch(`/api/admin/products/${id}?admin_id=${uid}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, category, price, discount_pct }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeModal('adminEditModal');
+        await loadProducts();
+      }
+    }
+
+    async function adminDeleteProduct(id) {
+      if (!isAdmin || !id) return;
+      const uid = tg.initDataUnsafe?.user?.id || 0;
+      const res = await fetch(`/api/admin/products/${id}?admin_id=${uid}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) {
+        await loadProducts();
+      }
+    }
+
+    function renderCategories(cats) {
+      document.getElementById('categoryBar').innerHTML = cats.map((cat, i) => {
+        const isActive = cat === activeCategory;
+        const c = categoryColors[cat] || PALETTE[i % PALETTE.length];
+        const style = isActive ? '' : `background:${c.bg}; color:${c.fg};`;
+        const safeCat = cat.replace(/'/g, "\\'");
+        return `<div class="cat-pill ${isActive ? 'active' : ''}" style="${style}" onclick="selectCategory('${safeCat}')">${cat}</div>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      const hasDiscount = products.some(p => Number(p.discount_pct || 0) > 0);
+      const baseCats = ["Barchasi", ...(hasDiscount ? ["Skidkalar 🔥"] : [])];
+      const uniqueCats = [...baseCats, ...new Set(products.map(p => (p.category || 'Umumiy').trim()).filter(Boolean))];
+      renderCategories(uniqueCats);
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtered = products.filter(p => {
+        const cat = (p.category || 'Umumiy').trim();
+        const disc = Number(p.discount_pct || 0);
+        const matchCat =
+          activeCategory === "Barchasi" ||
+          (activeCategory === "Skidkalar 🔥" && disc > 0) ||
+          cat === activeCategory;
+        const matchText = !q || (p.title || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      const grid = document.getElementById('productGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty">Bu bo'limda hozircha tovar yo'q.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const qty = cart[p.id] || 0;
+        const imgs = p.images && p.images.length ? p.images : [];
+        const thumb = imgs[0] || '';
+        const badge = imgs.length > 1 ? `<span class="img-count">${imgs.length} rasm</span>` : '';
+        const catTag = `<span class="cat-badge">${p.category || 'Umumiy'}</span>`;
+        const disc = Number(p.discount_pct || 0);
+        const oldPrice = Number(p.old_price || 0);
+        const discTag = disc > 0 ? `<span class="discount-badge">-${disc}%</span>` : '';
+        const subText = p.composition || p.note || '';
+        const oldPriceHtml = oldPrice > p.price ? `<div class="old-price">${formatSom(oldPrice)}</div>` : '';
+
+        return `
+          <div class="card">
+            <div class="card-thumb-wrap" onclick="openDetail(${p.id})">
+              ${thumb ? `<img src="${thumb}" class="card-thumb" loading="lazy" />` : ''}
+              ${catTag}
+              ${badge}
+              ${discTag}
+            </div>
+            <div class="card-body">
+              <div onclick="openDetail(${p.id})">
+                <div class="card-title">${p.title}</div>
+                ${subText ? `<div class="card-sub">${subText}</div>` : ''}
+                ${oldPriceHtml}
+                <div class="card-price">${formatSom(p.price)}</div>
+              </div>
+              ${isAdmin ? `
+                <div class="admin-bar">
+                  <button type="button" class="admin-btn admin-edit-btn" onclick="event.stopPropagation(); openAdminEdit(${p.id})">O'zgartirish</button>
+                  <button type="button" class="admin-btn admin-del-btn" onclick="event.stopPropagation(); adminDeleteProduct(${p.id})">O'chirish</button>
+                </div>
+              ` : ''}
+              ${qty === 0
+                ? `<button class="btn-add" onclick="changeQty(${p.id}, 1)">Savatchaga</button>`
+                : `<div class="qty-box">
+                     <button class="qty-btn" onclick="changeQty(${p.id}, -1)">-</button>
+                     <b>${qty}</b>
+                     <button class="qty-btn" onclick="changeQty(${p.id}, 1)">+</button>
+                   </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeQty(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      renderProducts();
+      syncMainButton();
+      if (document.getElementById('cartModal').classList.contains('open')) {
+        renderCartItems();
+      }
+    }
+
+    function syncMainButton() {
+      const entries = Object.entries(cart);
+      const totalCount = entries.reduce((sum, [, qty]) => sum + qty, 0);
+      document.getElementById('topCartCount').innerText = totalCount;
+
+      if (!entries.length) {
+        tg.MainButton.hide();
+        return;
+      }
+      const total = entries.reduce((sum, [id, qty]) => {
+        const item = products.find(p => p.id == id);
+        return sum + (item ? item.price * qty : 0);
+      }, 0);
+      tg.MainButton.setText(`Savatcha — ${formatSom(total)}`);
+      tg.MainButton.show();
+    }
+
+    tg.MainButton.onClick(() => openCart());
+
+    function highlightClosestImage(gallery) {
+      const imgs = [...gallery.querySelectorAll('.strip-item')];
+      if (!imgs.length) return;
+      const galleryRect = gallery.getBoundingClientRect();
+      const centerX = galleryRect.left + galleryRect.width / 2;
+
+      let closest = imgs[0];
+      let minDist = Infinity;
+      imgs.forEach(img => {
+        const r = img.getBoundingClientRect();
+        const dist = Math.abs((r.left + r.width / 2) - centerX);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = img;
+        }
+      });
+      imgs.forEach(img => img.classList.toggle('focused', img === closest));
+    }
+
+    function openDetail(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const imgs = p.images && p.images.length ? p.images : [];
+      const disc = Number(p.discount_pct || 0);
+      const oldPrice = Number(p.old_price || 0);
+
+      const galleryHtml = imgs.length
+        ? `<div class="strip-gallery" id="stripGallery">
+             ${imgs.map((url, i) => `<img src="${url}" class="strip-item ${i === 0 ? 'focused' : ''}" />`).join('')}
+           </div>`
+        : '';
+
+      document.getElementById('detailSheet').innerHTML = `
+        ${galleryHtml}
+        <h3 style="font-size: 19px; color: var(--dark-green);">${p.title}</h3>
+        ${oldPrice > p.price ? `<div class="old-price" style="font-size:13px;">${formatSom(oldPrice)}</div>` : ''}
+        <div style="font-size: 17px; font-weight: 800; color: #15803d; margin: 4px 0 10px;">
+          ${formatSom(p.price)} ${disc > 0 ? `<span style="background:#ef4444;color:#fff;font-size:12px;padding:2px 8px;border-radius:999px;margin-left:6px;">-${disc}%</span>` : ''}
+        </div>
+
+        ${p.composition ? `
+          <div class="detail-box">
+            <div class="detail-label">Tarkibi</div>
+            <div class="detail-text">${p.composition}</div>
+          </div>
+        ` : ''}
+
+        ${p.note ? `
+          <div class="detail-box">
+            <div class="detail-label">Qo'shimcha izoh</div>
+            <div class="detail-text">${p.note}</div>
+          </div>
+        ` : ''}
+
+        <button class="btn-add" style="margin-top: 16px; padding: 12px; font-size: 14px;" onclick="changeQty(${p.id}, 1); closeModal('detailModal')">
+          Savatchaga qo'shish
+        </button>
+      `;
+
+      document.getElementById('detailModal').classList.add('open');
+
+      const gallery = document.getElementById('stripGallery');
+      if (gallery) {
+        gallery.addEventListener('scroll', () => highlightClosestImage(gallery), { passive: true });
+        gallery.querySelectorAll('.strip-item').forEach(img => {
+          img.addEventListener('click', () => {
+            img.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            setTimeout(() => highlightClosestImage(gallery), 180);
+          });
+        });
+        setTimeout(() => highlightClosestImage(gallery), 60);
+      }
+    }
+
+    function initMap(lat = 41.2995, lon = 69.2401) {
+      setTimeout(() => {
+        if (!map) {
+          map = L.map('mapBox').setView([lat, lon], 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+          }).addTo(map);
+          map.on('click', (e) => {
+            setMapPin(e.latlng.lat, e.latlng.lng);
+          });
+        } else {
+          map.invalidateSize();
+          map.setView([lat, lon], 14);
+        }
+        if (currentLocation) {
+          setMapPin(currentLocation.lat, currentLocation.lon, false);
+        }
+      }, 120);
+    }
+
+    function setMapPin(lat, lon, recenter = true) {
+      currentLocation = { lat, lon };
+      if (!marker && map) {
+        marker = L.marker([lat, lon]).addTo(map);
+      } else if (marker) {
+        marker.setLatLng([lat, lon]);
+      }
+      if (recenter && map) {
+        map.setView([lat, lon], 15);
+      }
+      document.getElementById('locStatus').innerText = `Tanlangan nuqta: ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    }
+
+    function renderCartItems() {
+      const entries = Object.entries(cart);
+      let total = 0;
+
+      if (!entries.length) {
+        document.getElementById('cartList').innerHTML = `<div style="padding:12px 0; color:#64748b;">Savatcha bo'sh.</div>`;
+        document.getElementById('cartTotal').innerText = "Jami: 0 so'm";
+        return;
+      }
+
+      document.getElementById('cartList').innerHTML = entries.map(([id, qty]) => {
+        const p = products.find(x => x.id == id);
+        if (!p) return '';
+        const lineSum = p.price * qty;
+        total += lineSum;
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:14px;">${p.title}</div>
+              <div style="font-size:12px; color:#15803d;">${formatSom(lineSum)}</div>
+            </div>
+            <div class="qty-box" style="gap:6px;">
+              <button class="qty-btn" onclick="changeQty(${p.id}, -1)">-</button>
+              <b>${qty}</b>
+              <button class="qty-btn" onclick="changeQty(${p.id}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cartTotal').innerText = "Jami: " + formatSom(total);
+    }
+
+    function openCart() {
+      renderCartItems();
+      loadUserPhone();
+      document.getElementById('cartModal').classList.add('open');
+      initMap(currentLocation?.lat || 41.2995, currentLocation?.lon || 69.2401);
+    }
+
+    async function openHistory() {
+      const uid = tg.initDataUnsafe?.user?.id;
+      document.getElementById('historyModal').classList.add('open');
+      const listEl = document.getElementById('historyList');
+      if (!uid) {
+        listEl.innerHTML = `<div style="padding:12px 0; color:#64748b;">Telegram foydalanuvchi ma'lumoti topilmadi.</div>`;
+        return;
+      }
+      listEl.innerHTML = `<div style="padding:12px 0; color:#64748b;">Yuklanmoqda...</div>`;
+      try {
+        const res = await fetch(`/api/orders?user_id=${uid}`);
+        const data = await res.json();
+        const orders = data.orders || [];
+        if (!orders.length) {
+          listEl.innerHTML = `<div style="padding:12px 0; color:#64748b;">Hali buyurtmalar yo'q.</div>`;
+          return;
+        }
+        listEl.innerHTML = orders.map(o => {
+          const itemsTxt = (o.items || []).map(i => `${i.title} × ${i.qty}`).join(', ');
+          return `
+            <div class="history-card">
+              <div style="font-weight:800; color:var(--dark-green);">Buyurtma №${o.id} — ${formatSom(o.total)}</div>
+              <div style="font-size:12px; color:#475569; margin-top:3px;">${o.created_at || ''}</div>
+              <div style="font-size:13px; margin-top:6px;">${itemsTxt}</div>
+              ${o.extra_note ? `<div style="font-size:12px; color:#15803d; margin-top:4px;">Izoh: ${o.extra_note}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      } catch (_) {
+        listEl.innerHTML = `<div style="padding:12px 0; color:#64748b;">Tarixni yuklab bo'lmadi.</div>`;
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function detectLocation() {
+      const statusEl = document.getElementById('locStatus');
+      if (!navigator.geolocation) {
+        statusEl.innerText = "Xarita ustidan bosing yoki manzilni yozing.";
+        return;
+      }
+      statusEl.innerText = "Lokatsiya aniqlanmoqda...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setMapPin(pos.coords.latitude, pos.coords.longitude, true);
+        },
+        () => {
+          statusEl.innerText = "GPS o'chiq — xarita ustidan nuqtani tanlang.";
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function submitOrder() {
+      const entries = Object.entries(cart);
+      if (!entries.length) {
+        alert("Avval savatchaga mahsulot qo'shing.");
+        return;
+      }
+
+      const phone = document.getElementById('phoneInput').value.trim();
+      const address = document.getElementById('addressInput').value.trim();
+      const extraNote = document.getElementById('extraNoteInput').value.trim();
+
+      if (!phone) {
+        alert("Telegram telefon raqamingizni kiriting.");
+        return;
+      }
+      if (!currentLocation && !address) {
+        alert("Xaritadan nuqta tanlang yoki manzilni kiriting.");
+        return;
+      }
+
+      const items = entries.map(([id, qty]) => {
+        const p = products.find(x => x.id == id);
+        return { id: p.id, title: p.title, price: p.price, qty };
+      });
+      const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+
+      const res = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user: tg.initDataUnsafe?.user || {},
+          items,
+          total,
+          phone,
+          address,
+          extra_note: extraNote,
+          location: currentLocation,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        cart = {};
+        currentLocation = null;
+        document.getElementById('extraNoteInput').value = '';
+        document.getElementById('locStatus').innerText = '';
+        closeModal('cartModal');
+        syncMainButton();
+        renderProducts();
+        tg.showAlert("Buyurtmangiz qabul qilindi!");
+      }
+    }
+
+    setInterval(loadProducts, 4000);
+    loadProducts();
+    loadUserPhone();
+  </script>
+</body>
+</html>
