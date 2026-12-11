@@ -1,6 +1,7 @@
 import os
 import re
 import asyncio
+import aiohttp
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F
 from aiogram.exceptions import TelegramBadRequest
@@ -41,6 +42,21 @@ dp = Dispatcher()
 
 album_buffer: dict[str, list[Message]] = {}
 album_tasks: dict[str, asyncio.Task] = {}
+
+
+async def keep_alive():
+    url = os.getenv("WEBAPP_URL", "").strip()
+    if not url.startswith("http"):
+        return
+    await asyncio.sleep(60)
+    async with aiohttp.ClientSession() as session:
+        while True:
+            try:
+                async with session.get(url, timeout=15) as resp:
+                    print(f"[keep_alive] {url} -> {resp.status}")
+            except Exception as e:
+                print(f"[keep_alive] xato: {e}")
+            await asyncio.sleep(300)
 
 
 def is_target_channel(chat_id: int, username: str | None) -> bool:
@@ -464,6 +480,7 @@ async def main():
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
 
+    asyncio.create_task(keep_alive())
     asyncio.create_task(auto_sync_deleted_posts())
 
     print(f"NurSay server {port}-portda ishga tushdi...")
